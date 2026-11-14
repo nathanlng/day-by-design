@@ -4,6 +4,11 @@
   const CSRF = document.querySelector('meta[name="csrf"]').content;
   const STREAK_MIN = 70; // % minimum pour qu'un jour compte dans la série
   const CATEGORIES = window.CATEGORIES;
+  if (!Array.isArray(CATEGORIES) || !document.getElementById('prio-list')) {
+    const target = document.getElementById('habits') || document.body;
+    target.insertAdjacentHTML('afterbegin', '<p class="card">Habitudes introuvables : envoie sur le serveur le dernier <code>index.php</code> et <code>assets/habits.js</code>, puis recharge la page.</p>');
+    return;
+  }
   const DAILY = CATEGORIES.flatMap((c) => c.habits);
 
   /* ---------- Dates (toujours en heure locale) ---------- */

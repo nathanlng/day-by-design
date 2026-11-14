@@ -59,7 +59,7 @@ $csrf = csrf_token();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div class="page">
@@ -170,8 +170,8 @@ $csrf = csrf_token();
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/<?= is_file(__DIR__ . '/assets/habits.js') ? 'habits.js' : 'habits.sample.js' ?>?v=4"></script>
-<script src="assets/content.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/<?= is_file(__DIR__ . '/assets/habits.js') ? 'habits.js' : 'habits.sample.js' ?>?v=5"></script>
+<script src="assets/content.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>
