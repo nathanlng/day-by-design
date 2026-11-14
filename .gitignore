@@ -1,0 +1,13 @@
+# Données privées
+config.php
+assets/habits.js
+
+# Sessions PHP
+sessions/*
+!sessions/.htaccess
+
+# Divers
+*.sqlite
+*.zip
+.DS_Store
+.claude/

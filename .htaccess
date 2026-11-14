@@ -1,0 +1,20 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Fichiers sensibles : jamais servis au navigateur
+<FilesMatch "^(config\.php|config\.sample\.php|schema\.sql|README\.md|\.data\.sqlite)$">
+    Require all denied
+</FilesMatch>
+
+# Forcer le HTTPS (certificat Let's Encrypt gratuit chez o2switch)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
