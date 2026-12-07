@@ -45,7 +45,7 @@ function db(): PDO
 /** Crée les tables si elles n'existent pas (MySQL en prod, SQLite pour les tests locaux). */
 function ensure_schema(): void
 {
-    if (!empty($_SESSION['schema_v2'])) {
+    if (!empty($_SESSION['schema_v3'])) {
         return;
     }
     $pdo = db();
@@ -54,12 +54,13 @@ function ensure_schema(): void
         $pdo->exec('CREATE TABLE IF NOT EXISTS wins (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_wins_day ON wins(day)');
         $pdo->exec('CREATE TABLE IF NOT EXISTS priorities (day TEXT NOT NULL, slot INTEGER NOT NULL, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, slot))');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS daily_log (day TEXT NOT NULL PRIMARY KEY, mood INTEGER NULL, sport INTEGER NOT NULL DEFAULT 0, sport_note TEXT NOT NULL DEFAULT \'\', fatigue INTEGER NULL, soreness INTEGER NULL, sleep_hours REAL NULL, sleep_quality INTEGER NULL, note TEXT NOT NULL DEFAULT \'\', updated_at TEXT NOT NULL)');
     } else {
         foreach (array_filter(array_map('trim', explode(';', file_get_contents(__DIR__ . '/../schema.sql')))) as $sql) {
             $pdo->exec($sql);
         }
     }
-    $_SESSION['schema_v2'] = true;
+    $_SESSION['schema_v3'] = true;
 }
 
 function is_logged_in(): bool

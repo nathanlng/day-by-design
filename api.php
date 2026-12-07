@@ -22,6 +22,19 @@ function valid_date($d): string
     return $d;
 }
 
+/** Note entière facultative entre $min et $max (null si vide). @param mixed $v */
+function scale($v, int $min, int $max): ?int
+{
+    if ($v === null || $v === '') {
+        return null;
+    }
+    $n = filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+    if ($n === false) {
+        out(['error' => 'valeur hors échelle'], 400);
+    }
+    return $n;
+}
+
 function day_of($v): string
 {
     return substr((string) $v, 0, 10);
@@ -105,7 +118,26 @@ try {
                 }
             }
 
+            // Bilan du jour : humeur, sport, condition physique.
+            $stmt = $pdo->prepare('SELECT * FROM daily_log WHERE day BETWEEN ? AND ?');
+            $stmt->execute([$start->format('Y-m-d'), $end->format('Y-m-d')]);
+            $logs = [];
+            foreach ($stmt as $row) {
+                $int = function ($v) { return $v === null ? null : (int) $v; };
+                $logs[day_of($row['day'])] = [
+                    'mood'          => $int($row['mood']),
+                    'sport'         => (bool) $row['sport'],
+                    'sport_note'    => (string) $row['sport_note'],
+                    'fatigue'       => $int($row['fatigue']),
+                    'soreness'      => $int($row['soreness']),
+                    'sleep_hours'   => $row['sleep_hours'] === null ? null : (float) $row['sleep_hours'],
+                    'sleep_quality' => $int($row['sleep_quality']),
+                    'note'          => (string) $row['note'],
+                ];
+            }
+
             out([
+                'logs'       => (object) $logs,
                 'checks'     => (object) $checks,
                 'priorities' => (object) array_map(function ($p) { return (object) $p; }, $priorities),
                 'wins'       => $wins,
@@ -140,6 +172,40 @@ try {
             $pdo->prepare('DELETE FROM priorities WHERE day = ? AND slot = ?')->execute([$day, $slot]);
             if ($text !== '') {
                 $pdo->prepare('INSERT INTO priorities (day, slot, text, done) VALUES (?, ?, ?, ?)')->execute([$day, $slot, $text, $done]);
+            }
+            $pdo->commit();
+            out(['ok' => true]);
+
+        // Enregistrer le bilan du jour (une ligne par jour, remplacée à chaque envoi).
+        case 'POST log':
+            $day = valid_date($body['day'] ?? null);
+            $mood = scale($body['mood'] ?? null, 0, 10);
+            $fatigue = scale($body['fatigue'] ?? null, 1, 5);
+            $soreness = scale($body['soreness'] ?? null, 1, 5);
+            $sleepQuality = scale($body['sleep_quality'] ?? null, 1, 5);
+            $sleepHours = $body['sleep_hours'] ?? null;
+            if ($sleepHours !== null && $sleepHours !== '') {
+                $sleepHours = filter_var($sleepHours, FILTER_VALIDATE_FLOAT);
+                if ($sleepHours === false || $sleepHours < 0 || $sleepHours > 24) {
+                    out(['error' => 'heures de sommeil invalides'], 400);
+                }
+                $sleepHours = round($sleepHours * 2) / 2;
+            } else {
+                $sleepHours = null;
+            }
+            $sport = !empty($body['sport']) ? 1 : 0;
+            $sportNote = trim((string) ($body['sport_note'] ?? ''));
+            $note = trim((string) ($body['note'] ?? ''));
+            if (mb_strlen($sportNote) > 120 || mb_strlen($note) > 300) {
+                out(['error' => 'texte trop long'], 400);
+            }
+            $pdo->beginTransaction();
+            $pdo->prepare('DELETE FROM daily_log WHERE day = ?')->execute([$day]);
+            $empty = $mood === null && !$sport && $sportNote === '' && $fatigue === null && $soreness === null
+                && $sleepHours === null && $sleepQuality === null && $note === '';
+            if (!$empty) {
+                $pdo->prepare('INSERT INTO daily_log (day, mood, sport, sport_note, fatigue, soreness, sleep_hours, sleep_quality, note, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    ->execute([$day, $mood, $sport, $sportNote, $fatigue, $soreness, $sleepHours, $sleepQuality, $note, date('Y-m-d H:i:s')]);
             }
             $pdo->commit();
             out(['ok' => true]);
