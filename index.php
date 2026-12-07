@@ -59,7 +59,7 @@ $csrf = csrf_token();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
 <div class="page">
@@ -100,6 +100,60 @@ $csrf = csrf_token();
       </li>
       <?php endfor; ?>
     </ol>
+  </section>
+
+  <section class="card checkin" id="checkin" aria-labelledby="checkin-title">
+    <div class="card-head">
+      <h2 id="checkin-title">Mon bilan du jour</h2>
+      <span class="badge" id="checkin-status"></span>
+    </div>
+    <p class="checkin-ask" id="checkin-ask">Comment tu te sens aujourd'hui ? 30 secondes pour faire le point.</p>
+
+    <div class="checkin-grid">
+      <div class="ci-block mood">
+        <p class="label">Humeur</p>
+        <div class="mood-face">
+          <span class="mood-emoji" id="mood-emoji" aria-hidden="true">·</span>
+          <div>
+            <strong id="mood-value">–</strong>
+            <span class="muted small" id="mood-word">Glisse la jauge</span>
+          </div>
+        </div>
+        <input type="range" id="mood-range" class="gauge unset" min="0" max="10" step="1" value="5" aria-label="Humeur de 0 à 10">
+        <div class="gauge-ends muted small" aria-hidden="true"><span>Au plus bas</span><span>Au top</span></div>
+
+        <label class="check sport">
+          <input type="checkbox" id="sport-done">
+          <span class="box" aria-hidden="true"></span>
+          <span class="txt">Sport aujourd'hui</span>
+        </label>
+        <input type="text" id="sport-note" class="ci-input" maxlength="120" placeholder="Quoi ? (course 30 min, muscu…)" aria-label="Détail de la séance de sport" hidden>
+      </div>
+
+      <div class="ci-block body">
+        <p class="label">Condition physique</p>
+        <div class="scale-row" data-field="fatigue">
+          <span class="scale-name">Fatigue</span>
+          <div class="scale" role="group" aria-label="Fatigue, de 1 (en forme) à 5 (épuisé)"></div>
+          <span class="scale-hint muted small"></span>
+        </div>
+        <div class="scale-row" data-field="soreness">
+          <span class="scale-name">Courbatures</span>
+          <div class="scale" role="group" aria-label="Courbatures, de 1 (aucune) à 5 (fortes)"></div>
+          <span class="scale-hint muted small"></span>
+        </div>
+        <div class="scale-row" data-field="sleep_quality">
+          <span class="scale-name">Sommeil</span>
+          <div class="scale" role="group" aria-label="Qualité du sommeil, de 1 (mauvais) à 5 (excellent)"></div>
+          <span class="scale-hint muted small"></span>
+        </div>
+        <div class="scale-row">
+          <label class="scale-name" for="sleep-hours">Heures dormies</label>
+          <input type="number" id="sleep-hours" class="ci-input hours" min="0" max="24" step="0.5" inputmode="decimal" placeholder="7.5">
+        </div>
+        <input type="text" id="body-note" class="ci-input" maxlength="300" placeholder="Une douleur, un détail ? (facultatif)" aria-label="Note sur ta condition physique">
+      </div>
+    </div>
   </section>
 
   <section class="inspire">
@@ -170,8 +224,8 @@ $csrf = csrf_token();
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/<?= is_file(__DIR__ . '/assets/habits.js') ? 'habits.js' : 'habits.sample.js' ?>?v=5"></script>
-<script src="assets/content.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/<?= is_file(__DIR__ . '/assets/habits.js') ? 'habits.js' : 'habits.sample.js' ?>?v=6"></script>
+<script src="assets/content.js?v=6"></script>
+<script src="assets/app.js?v=6"></script>
 </body>
 </html>

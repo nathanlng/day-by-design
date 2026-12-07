@@ -40,6 +40,7 @@
     checks: new Map(), // 'YYYY-MM-DD' -> Set(habitId)
     wins: new Map(),   // id -> {id, day, text, created_at}
     prios: new Map(),  // 'YYYY-MM-DD' -> {1: {text, done}, 2: …, 3: …}
+    logs: new Map(),   // 'YYYY-MM-DD' -> bilan du jour {mood, sport, fatigue, …}
     loaded: new Set(), // mois déjà chargés
     stats: { total: 0, memory: null },
   };
@@ -68,6 +69,7 @@
     for (const [day, ids] of Object.entries(data.checks)) store.checks.set(day, new Set(ids));
     for (const w of data.wins) store.wins.set(w.id, w);
     for (const [day, slots] of Object.entries(data.priorities || {})) store.prios.set(day, slots);
+    for (const [day, log] of Object.entries(data.logs || {})) store.logs.set(day, log);
     store.stats = data.stats;
     store.loaded.add(ym);
   }
@@ -169,8 +171,10 @@
       const future = day > t;
       const p = future ? 0 : pctOf(day);
       if (!future) elapsed.push(p);
-      const cls = ['cal-day', `l${future ? 'f' : level(p)}`, day === t ? 'today' : '', day === ui.selected ? 'selected' : ''].join(' ');
-      const label = `${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}${future ? '' : ` : ${p} %`}`;
+      const lg = store.logs.get(day);
+      const cls = ['cal-day', `l${future ? 'f' : level(p)}`, day === t ? 'today' : '', day === ui.selected ? 'selected' : '', lg?.sport ? 'sport' : ''].join(' ');
+      const extra = [lg?.mood != null ? `humeur ${lg.mood}/10` : '', lg?.sport ? 'sport' : ''].filter(Boolean).join(', ');
+      const label = `${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}${future ? '' : ` : ${p} %`}${extra ? ` · ${extra}` : ''}`;
       html += `<button type="button" class="${cls}" data-day="${day}" ${future ? 'disabled' : ''} title="${label}" aria-label="${label}">${d}</button>`;
     }
     $('cal-grid').innerHTML = html;
@@ -178,10 +182,14 @@
     const avg = elapsed.length ? Math.round(elapsed.reduce((a, b) => a + b, 0) / elapsed.length) : 0;
     const perfect = elapsed.filter((p) => p === 100).length;
     const s = streak();
+    const logs = [...store.logs.entries()].filter(([d]) => ymOf(d) === ym).map(([, l]) => l);
     $('month-stats').innerHTML = `
       <div><dt>Moyenne du mois</dt><dd>${avg} %</dd></div>
       <div><dt>Jours à 100 %</dt><dd>${perfect}</dd></div>
-      <div><dt>Série ≥ ${STREAK_MIN} %</dt><dd>${s} j</dd></div>`;
+      <div><dt>Série ≥ ${STREAK_MIN} %</dt><dd>${s} j</dd></div>
+      <div><dt>Humeur moyenne</dt><dd>${avgOf(logs, 'mood', 1) ?? '–'}${logs.some((l) => l.mood != null) ? '<small>/10</small>' : ''}</dd></div>
+      <div><dt>Séances de sport</dt><dd>${logs.filter((l) => l.sport).length}</dd></div>
+      <div><dt>Sommeil moyen</dt><dd>${avgOf(logs, 'sleep_hours', 1) ?? '–'}${logs.some((l) => l.sleep_hours != null) ? '<small> h</small>' : ''}</dd></div>`;
   }
 
   /* ---------- Rendu : réussites ---------- */
@@ -230,6 +238,85 @@
     $('prio-count').textContent = `${done}/3 faites`;
   }
 
+  /* ---------- Rendu : bilan du jour ---------- */
+  const EMPTY_LOG = { mood: null, sport: false, sport_note: '', fatigue: null, soreness: null, sleep_hours: null, sleep_quality: null, note: '' };
+  const logOf = (day) => ({ ...EMPTY_LOG, ...(store.logs.get(day) || {}) });
+  const logFilled = (l) => l.mood != null && (l.fatigue != null || l.soreness != null || l.sleep_quality != null || l.sleep_hours != null);
+  const MOODS = [
+    [0, '😞', 'Au plus bas'], [2, '🙁', 'Pas terrible'], [4, '😐', 'Moyen'],
+    [6, '🙂', 'Plutôt bien'], [8, '😄', 'Très bien'], [10, '🤩', 'Au top'],
+  ];
+  const moodOf = (v) => MOODS.filter(([min]) => v >= min).pop();
+  const SCALES = {
+    fatigue: ['En forme', 'Un peu fatigué', 'Fatigué', 'Très fatigué', 'Épuisé'],
+    soreness: ['Aucune', 'Légères', 'Moyennes', 'Marquées', 'Fortes'],
+    sleep_quality: ['Mauvais', 'Bof', 'Correct', 'Bon', 'Excellent'],
+  };
+  function avgOf(list, key, decimals = 0) {
+    const vals = list.map((l) => l[key]).filter((v) => v != null);
+    if (!vals.length) return null;
+    const f = 10 ** decimals;
+    return String(Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * f) / f).replace('.', ',');
+  }
+
+  function buildCheckin() {
+    for (const row of document.querySelectorAll('.scale-row[data-field]')) {
+      const labels = SCALES[row.dataset.field];
+      row.querySelector('.scale').innerHTML = labels.map((l, i) =>
+        `<button type="button" data-v="${i + 1}" title="${l}" aria-label="${i + 1} : ${l}" aria-pressed="false">${i + 1}</button>`).join('');
+    }
+  }
+
+  function renderCheckin() {
+    const day = ui.selected;
+    const l = logOf(day);
+    const isToday = day === today();
+    const filled = logFilled(l);
+    const started = store.logs.has(day);
+
+    $('checkin').classList.toggle('pending', isToday && !filled);
+    $('checkin-ask').hidden = !(isToday && !started);
+    const status = $('checkin-status');
+    status.textContent = filled ? 'Fait ✓' : started ? 'À compléter' : isToday ? 'À faire aujourd\'hui' : 'Non renseigné';
+    status.className = `badge${filled ? ' ok' : ''}`;
+
+    const range = $('mood-range');
+    if (l.mood == null) {
+      range.classList.add('unset');
+      if (document.activeElement !== range) range.value = 5;
+      $('mood-emoji').textContent = '·';
+      $('mood-value').textContent = '–';
+      $('mood-word').textContent = 'Glisse la jauge';
+    } else {
+      const [, emoji, word] = moodOf(l.mood);
+      range.classList.remove('unset');
+      range.value = l.mood;
+      $('mood-emoji').textContent = emoji;
+      $('mood-value').textContent = `${l.mood}/10`;
+      $('mood-word').textContent = word;
+    }
+    range.style.setProperty('--pct', `${(Number(range.value) / 10) * 100}%`);
+
+    $('sport-done').checked = l.sport;
+    const sn = $('sport-note');
+    sn.hidden = !l.sport;
+    if (document.activeElement !== sn) sn.value = l.sport_note;
+
+    for (const row of document.querySelectorAll('.scale-row[data-field]')) {
+      const v = l[row.dataset.field];
+      for (const b of row.querySelectorAll('button')) {
+        const on = Number(b.dataset.v) === v;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on);
+      }
+      row.querySelector('.scale-hint').textContent = v ? SCALES[row.dataset.field][v - 1] : '';
+    }
+    const hours = $('sleep-hours');
+    if (document.activeElement !== hours) hours.value = l.sleep_hours ?? '';
+    const note = $('body-note');
+    if (document.activeElement !== note) note.value = l.note;
+  }
+
   /* ---------- Rendu : inspiration ---------- */
   function renderInspire() {
     const i = dayIndex(today());
@@ -241,7 +328,7 @@
     $('fact-tag').textContent = f.c;
   }
 
-  function renderAll() { renderHeader(); renderPriorities(); renderHabits(); renderCalendar(); renderWins(); }
+  function renderAll() { renderHeader(); renderPriorities(); renderCheckin(); renderHabits(); renderCalendar(); renderWins(); }
 
   /* ---------- Toast ---------- */
   let toastTimer;
@@ -345,6 +432,40 @@
     catch (err) { setPrio(day, slot, { done: !on }); renderPriorities(); fail(err); }
   });
 
+  /* Bilan du jour : sauvegarde auto, une ligne par jour */
+  const logTimers = {};
+  function setLog(day, patch, delay = 400) {
+    const next = { ...logOf(day), ...patch };
+    store.logs.set(day, next);
+    renderCheckin();
+    renderCalendar();
+    clearTimeout(logTimers[day]);
+    logTimers[day] = setTimeout(async () => {
+      logTimers[day] = null;
+      try { await api('log', { body: { day, ...store.logs.get(day) } }); }
+      catch (err) { fail(err); }
+    }, delay);
+  }
+  $('mood-range').addEventListener('input', (e) => setLog(ui.selected, { mood: Number(e.target.value) }));
+  $('sport-done').addEventListener('change', (e) => {
+    setLog(ui.selected, { sport: e.target.checked }, 0);
+    if (e.target.checked) $('sport-note').focus();
+  });
+  $('sport-note').addEventListener('input', (e) => setLog(ui.selected, { sport_note: e.target.value }, 800));
+  $('body-note').addEventListener('input', (e) => setLog(ui.selected, { note: e.target.value }, 800));
+  $('sleep-hours').addEventListener('input', (e) => {
+    const v = e.target.value === '' ? null : Number(e.target.value);
+    if (v !== null && (!Number.isFinite(v) || v < 0 || v > 24)) return;
+    setLog(ui.selected, { sleep_hours: v }, 800);
+  });
+  $('checkin').addEventListener('click', (e) => {
+    const b = e.target.closest('.scale button');
+    if (!b) return;
+    const field = b.closest('.scale-row').dataset.field;
+    const v = Number(b.dataset.v);
+    setLog(ui.selected, { [field]: logOf(ui.selected)[field] === v ? null : v }, 0);
+  });
+
   $('cal-grid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-day]');
     if (!btn || btn.disabled) return;
@@ -404,6 +525,7 @@
   (async () => {
     renderRecap();
     buildHabits();
+    buildCheckin();
     renderInspire();
     renderAll();
     try {
