@@ -7,8 +7,8 @@ Tracker d'habitudes sur une seule page : PHP 8 + MySQL, sans framework ni build.
 | Fichier | Rôle |
 |---|---|
 | `index.php` | La page (et l'écran de connexion) |
-| `api.php` | API JSON : lecture du mois, cocher/décocher, ajout/suppression de réussites |
-| `assets/habits.js` | **Tes habitudes** (fichier privé, ignoré par git : pars de `habits.sample.js`) |
+| `api.php` | API JSON : lecture du mois, liste des habitudes, cocher/décocher, priorités, réussites, bilan du jour |
+| `habits.json` | **Tes habitudes** (fichier privé, ignoré par git et bloqué au navigateur : pars de `habits.sample.json`) |
 | `assets/content.js` | Citations et infos du jour |
 | `assets/app.js` · `assets/style.css` | Logique et style de l'interface |
 | `config.sample.php` | Modèle de configuration à copier en `config.php` |
@@ -32,7 +32,12 @@ Version PHP : 7.4 minimum, 8.2+ recommandé (cPanel → *Sélectionner une versi
 
 ## Modifier le contenu
 
-- **Habitudes** : copie `assets/habits.sample.js` en `assets/habits.js` puis modifie `CATEGORIES`. Sans `habits.js`, le site affiche les habitudes d'exemple. Ne change jamais l'`id` d'une habitude existante (c'est la clé en base). Pour en ajouter une, crée un nouvel `id` unique.
+- **Habitudes** : copie `habits.sample.json` en `habits.json` (à la racine du site) puis modifie `categories`. Sans `habits.json`, le site affiche les habitudes d'exemple.
+  - Ne change jamais l'`id` d'une habitude existante (c'est la clé en base). Pour en ajouter une, crée un nouvel `id` unique (minuscules, chiffres, `_`).
+  - `"auto": "prio"` : se coche quand les 3 priorités sont écrites. `"auto": "win"` : se coche quand une réussite est notée.
+  - `"weekly"` : objectifs suivis sur la semaine (lundi → dimanche).
+  - `recap` : chiffres et piliers affichés en bas de page (facultatif).
+  - Le fichier est en JSON strict : guillemets doubles, pas de virgule après le dernier élément, pas de commentaires. En cas d'erreur, la page l'indique.
 - **Citations / infos** : ajoute des lignes dans `QUOTES` et `FACTS` (`assets/content.js`). La rotation suit le jour : une nouvelle citation et une nouvelle info chaque jour.
 - Après modification d'un fichier CSS ou JS, incrémente le `?v=2` dans `index.php` pour forcer le rafraîchissement du cache.
 

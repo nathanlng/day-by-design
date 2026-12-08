@@ -45,6 +45,17 @@ if (!is_logged_in()) {
 }
 
 $csrf = csrf_token();
+
+// Habitudes transmises à la page (le fichier lui-même n'est pas accessible depuis le navigateur).
+$habitsScript = '';
+try {
+    $habits = load_habits();
+    $flags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR;
+    $habitsScript = 'window.CATEGORIES = ' . json_encode($habits['categories'], $flags) . ";\n"
+        . 'window.RECAP = ' . json_encode($habits['recap'], $flags) . ';';
+} catch (Throwable $ex) {
+    $habitsScript = 'window.HABITS_ERROR = ' . json_encode($ex->getMessage(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';';
+}
 ?>
 <!doctype html>
 <html lang="fr">
@@ -59,7 +70,7 @@ $csrf = csrf_token();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div class="page">
@@ -224,8 +235,8 @@ $csrf = csrf_token();
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/<?= is_file(__DIR__ . '/assets/habits.js') ? 'habits.js' : 'habits.sample.js' ?>?v=6"></script>
-<script src="assets/content.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script><?= $habitsScript ?></script>
+<script src="assets/content.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>

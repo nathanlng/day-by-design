@@ -1,5 +1,6 @@
 # Données privées
 config.php
+habits.json
 assets/habits.js
 
 # Sessions PHP

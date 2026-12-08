@@ -80,3 +80,37 @@ function e(string $s): string
 {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }
+
+/**
+ * Habitudes : habits.json (privé, ignoré par git), sinon habits.sample.json.
+ * Renvoie ['categories' => [...], 'recap' => [...]] ou lève une exception si le fichier est invalide.
+ */
+function load_habits(): array
+{
+    static $habits = null;
+    if ($habits !== null) {
+        return $habits;
+    }
+    $root = __DIR__ . '/..';
+    $file = is_file("$root/habits.json") ? "$root/habits.json" : "$root/habits.sample.json";
+    $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    $name = basename($file);
+    if (!is_array($data) || !isset($data['categories']) || !is_array($data['categories'])) {
+        throw new RuntimeException("$name introuvable ou JSON invalide");
+    }
+    $seen = [];
+    foreach ($data['categories'] as $c) {
+        foreach (array_merge($c['habits'] ?? [], $c['weekly'] ?? []) as $h) {
+            $id = $h['id'] ?? null;
+            if (!is_string($id) || !preg_match('/^[a-z0-9_]{1,40}$/', $id) || !is_string($h['label'] ?? null)) {
+                throw new RuntimeException("$name : habitude invalide dans « " . ($c['title'] ?? '?') . ' »');
+            }
+            if (isset($seen[$id])) {
+                throw new RuntimeException("$name : id en double « $id »");
+            }
+            $seen[$id] = true;
+        }
+    }
+    $data['recap'] = $data['recap'] ?? ['stats' => [], 'pillars' => []];
+    return $habits = $data;
+}

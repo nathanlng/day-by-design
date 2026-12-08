@@ -2,7 +2,7 @@ Options -Indexes
 DirectoryIndex index.php
 
 # Fichiers sensibles : jamais servis au navigateur
-<FilesMatch "^(config\.php|config\.sample\.php|schema\.sql|README\.md|\.data\.sqlite)$">
+<FilesMatch "^(config\.php|config\.sample\.php|habits\.json|habits\.sample\.json|schema\.sql|README\.md|\.data\.sqlite)$">
     Require all denied
 </FilesMatch>
 
