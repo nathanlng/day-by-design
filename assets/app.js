@@ -6,7 +6,10 @@
   const CATEGORIES = window.CATEGORIES;
   if (!Array.isArray(CATEGORIES) || !document.getElementById('prio-list')) {
     const target = document.getElementById('habits') || document.body;
-    target.insertAdjacentHTML('afterbegin', '<p class="card">Habitudes introuvables : envoie sur le serveur le dernier <code>index.php</code> et <code>assets/habits.js</code>, puis recharge la page.</p>');
+    const p = document.createElement('p');
+    p.className = 'card';
+    p.textContent = `Habitudes introuvables${window.HABITS_ERROR ? ` (${window.HABITS_ERROR})` : ''} : envoie sur le serveur le dernier index.php et ton habits.json, puis recharge la page.`;
+    target.prepend(p);
     return;
   }
   const DAILY = CATEGORIES.flatMap((c) => c.habits);

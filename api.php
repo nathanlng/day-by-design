@@ -144,12 +144,45 @@ try {
                 'stats'      => ['total' => $total, 'memory' => $memory],
             ]);
 
+        // Liste des habitudes (id, libellé, catégorie, quotidienne ou hebdomadaire).
+        case 'GET habits':
+            $list = [];
+            foreach (load_habits()['categories'] as $c) {
+                foreach (['habits' => 'daily', 'weekly' => 'weekly'] as $key => $freq) {
+                    foreach ($c[$key] ?? [] as $h) {
+                        $list[] = [
+                            'id'        => $h['id'],
+                            'label'     => $h['label'],
+                            'category'  => $c['title'] ?? $c['id'] ?? '',
+                            'frequency' => $freq,
+                            // auto : se coche seule (prio = 3 priorités écrites, win = réussite notée).
+                            'auto'      => $h['auto'] ?? null,
+                        ];
+                    }
+                }
+            }
+            out(['habits' => $list]);
+
         // Cocher / décocher une habitude.
         case 'POST toggle':
             $day = valid_date($body['day'] ?? null);
             $habit = $body['habit'] ?? '';
             if (!is_string($habit) || !preg_match('/^[a-z0-9_]{1,40}$/', $habit)) {
                 out(['error' => 'habitude invalide'], 400);
+            }
+            $known = null;
+            foreach (load_habits()['categories'] as $c) {
+                foreach (array_merge($c['habits'] ?? [], $c['weekly'] ?? []) as $h) {
+                    if ($h['id'] === $habit) {
+                        $known = $h;
+                    }
+                }
+            }
+            if ($known === null) {
+                out(['error' => "habitude inconnue : $habit"], 400);
+            }
+            if (!empty($known['auto'])) {
+                out(['error' => 'cette habitude se coche toute seule'], 400);
             }
             $pdo->beginTransaction();
             $pdo->prepare('DELETE FROM checks WHERE day = ? AND habit_id = ?')->execute([$day, $habit]);
